@@ -5,8 +5,9 @@
 **Release recommendation: no-go** until BUG-01 to BUG-07 are fixed. They leak customer data, lose money or stop mobile customers from buying.
 
 **Test environment**
-- UI: Chrome 159 (headless, Linux), 1280×800 unless noted.
-- API: `http://localhost:3000`, called with curl.
+- **BUG-01 to BUG-13:** reproduced by hand in Chrome 158 (158.0.8127.108) on macOS, and with curl.
+- **BUG-14 to BUG-19:** found and checked with automated runs in Chrome 159 (headless, Linux), 1280×800 unless noted, and with curl.
+- API: `http://localhost:3000`.
 - Every report starts from a clean state: `curl -X POST localhost:3000/api/reset`.
 - Test names refer to `tests/`. Run `npm run test:strict` there to see them fail.
 
@@ -48,7 +49,7 @@
 
 ## BUG-02: Zero, negative and fractional quantities are accepted and can be ordered
 - **Severity:** Critical. It creates orders with a negative total, which corrupts revenue data and could become a payout.
-- **Environment:** Chrome 159, 1280×800, and API (`POST` and `PATCH /api/cart/items`)
+- **Environment:** Chrome 158 on macOS, and API (`POST` and `PATCH /api/cart/items`)
 
 **Steps to reproduce**
 1. Add "Cloud Atlas Run" ($5.99) to the cart and open the cart.
@@ -61,7 +62,7 @@
 
 ## BUG-03: Checkout reduces stock by 1 per product, not by the quantity
 - **Severity:** Critical. Stock is wrong after every multi-unit order, so the store sells units it does not have.
-- **Environment:** API and database (also reproduced with an order placed in the UI)
+- **Environment:** Chrome 158 on macOS, API and database
 
 **Steps to reproduce**
 1. Check the stock of product 1: `curl localhost:3000/api/products/1` returns `"stock":25`.
@@ -75,7 +76,7 @@
 
 ## BUG-04: Customers can order more units than the available stock
 - **Severity:** High. The store takes orders it cannot fulfil, which leads to refunds and support work.
-- **Environment:** Chrome 159, 1280×800, and API
+- **Environment:** Chrome 158 on macOS, and API
 
 **Steps to reproduce**
 1. Go to page 2 and add "Quiet Orbit" (stock 5) to the cart.
@@ -88,20 +89,20 @@
 
 ## BUG-05: Expired coupon `LAUNCH50` is accepted
 - **Severity:** High. Anyone who still has the code gets a 50% discount.
-- **Environment:** Chrome 159, 1280×800, and API
+- **Environment:** Chrome 158 on macOS, and API
 
 **Steps to reproduce**
 1. Add "Hollow Lantern" ($19.99) to the cart and open the cart.
 2. Enter `LAUNCH50` and click **Apply**.
 
 **Expected:** The coupon is rejected as expired. It expired on 2026-10-31.
-**Actual:** "Coupon LAUNCH50 applied", with a discount of $9.99. Tested on 2026-12-22.
+**Actual:** "Coupon LAUNCH50 applied", with a discount of $9.99 and a total of $10.00. Tested on 2026-12-22.
 **Evidence:** test `expired coupon is rejected`
 **Note for the developer:** `coupons.expires_at` is stored as `DD/MM/YYYY` text (`31/10/2026`), which does not sort or compare as a date. It may be related.
 
 ## BUG-06: Coupon discount only applies to the first product in the cart
 - **Severity:** High. Customers with more than one product are charged too much, and the coupon looks broken.
-- **Environment:** Chrome 159, 1280×800, and API
+- **Environment:** Chrome 158 on macOS, and API
 
 **Steps to reproduce**
 1. Add 2 units of "Hollow Lantern" ($19.99) and then 1 unit of "Quiet Orbit" ($100.00). The subtotal is $139.98.
@@ -113,7 +114,7 @@
 
 ## BUG-07: Cart panel is cut off on mobile
 - **Severity:** High. Customers on a phone cannot see which games are in the cart or read most of the form.
-- **Environment:** Chrome 159, 375×667 and 390×667 viewports
+- **Environment:** Chrome 158 on macOS, 375px wide viewport (also checked at 390px in headless Chrome)
 
 **Steps to reproduce**
 1. Set the viewport to 375×667.
@@ -136,7 +137,7 @@
 
 ## BUG-09: Pagination repeats a product on the next page
 - **Severity:** Medium. The catalog looks unreliable, but every product can still be found.
-- **Environment:** Chrome 159, 1280×800, and API
+- **Environment:** Chrome 158 on macOS, and API
 
 **Steps to reproduce**
 1. Open the store with the default sorting (Title A–Z). The last game on page 1 is "Mushroom Mayhem".
@@ -148,7 +149,7 @@
 
 ## BUG-10: Search is case-sensitive
 - **Severity:** Medium. Most people type in lowercase, so they are told that games do not exist.
-- **Environment:** Chrome 159, 1280×800, and API
+- **Environment:** Chrome 158 on macOS, and API
 
 **Steps to reproduce**
 1. Type `neon` in the search box.
@@ -159,7 +160,7 @@
 
 ## BUG-11: Price sorting is alphabetical, not numeric
 - **Severity:** Medium. The sort gives misleading results, but it does not block a purchase.
-- **Environment:** Chrome 159, 1280×800, and API
+- **Environment:** Chrome 158 on macOS, and API
 
 **Steps to reproduce**
 1. Select **Price: low to high**.
@@ -182,7 +183,7 @@
 
 ## BUG-13: Cart counter does not update after removing an item
 - **Severity:** Medium. The header shows wrong information in the main flow until the cart is refreshed.
-- **Environment:** Chrome 159, 1280×800
+- **Environment:** Chrome 158 on macOS
 
 **Steps to reproduce**
 1. Add 3 units of "Bubble Blasters" and 1 of "Cloud Atlas Run". The counter shows 4.
@@ -270,6 +271,7 @@
 ## Questions for the team (not reported as bugs)
 
 - `GET /api/products` accepts invalid parameters such as `page=-1` or `sort=foo` and returns defaults with `200`. "Invalid input returns 4xx" suggests they should be rejected. Is the fallback intended?
+- A 50% discount on $19.99 is $9.995. The app rounds the discount down to $9.99, so the customer pays $10.00 instead of $9.99. What is the expected rounding rule?
 - `POST /api/cart/items` treats a missing `quantity` as 1. Is that intended?
 
 ## Not covered
