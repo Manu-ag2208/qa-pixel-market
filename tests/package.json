@@ -1,0 +1,14 @@
+{
+  "name": "pixel-market-tests",
+  "private": true,
+  "scripts": {
+    "test": "playwright test",
+    "test:api": "playwright test api",
+    "test:ui": "playwright test ui",
+    "test:strict": "STRICT=1 playwright test",
+    "report": "playwright show-report"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.66.1"
+  }
+}
